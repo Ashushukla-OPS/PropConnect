@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MP Welfare Risk Assessment Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f5f5f5;
+        color: #333;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+
+      .controls {
+        background: white;
+        padding: 2rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+        text-align: center;
+      }
+
+      .analyze-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+        font-size: 1.1rem;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+
+      .analyze-btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .analyze-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+
+      .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      .high-risk {
+        color: #e74c3c;
+      }
+      .medium-risk {
+        color: #f39c12;
+      }
+      .low-risk {
+        color: #27ae60;
+      }
+      .savings {
+        color: #8e44ad;
+      }
+
+      .results {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .results-header {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-bottom: 1px solid #dee2e6;
+      }
+
+      .results-header h2 {
+        margin-bottom: 0.5rem;
+      }
+
+      .table-container {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #dee2e6;
+      }
+
+      th {
+        background: #f8f9fa;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+      }
+
+      tr:hover {
+        background: #f8f9fa;
+      }
+
+      .risk-score {
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .risk-high {
+        background: #e74c3c;
+      }
+      .risk-medium {
+        background: #f39c12;
+      }
+      .risk-low {
+        background: #27ae60;
+      }
+
+      .reasons {
+        max-width: 300px;
+        font-size: 0.9rem;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+      }
+
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 1rem;
+        border-radius: 5px;
+        margin: 1rem 0;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      /* Tab Navigation */
+      .nav-tabs {
+        display: flex;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+        overflow: hidden;
+      }
+
+      .tab-btn {
+        flex: 1;
+        padding: 1rem 2rem;
+        border: none;
+        background: #f8f9fa;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.3s;
+      }
+
+      .tab-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .tab-btn:hover:not(.active) {
+        background: #e9ecef;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      /* Property Form Styles */
+      .seller-form {
+        background: white;
+        padding: 2rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .form-group {
+        margin-bottom: 1.5rem;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #333;
+      }
+
+      .form-group input,
+      .form-group textarea {
+        width: 100%;
+        padding: 0.8rem;
+        border: 2px solid #dee2e6;
+        border-radius: 5px;
+        font-size: 1rem;
+        transition: border-color 0.3s;
+      }
+
+      .form-group input:focus,
+      .form-group textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .coordinates {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+
+      .location-btn {
+        margin-top: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+
+      .location-btn:hover {
+        background: #218838;
+      }
+
+      .form-group small {
+        color: #666;
+        font-size: 0.8rem;
+      }
+
+      /* Property Cards */
+      .property-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1rem;
+        overflow: hidden;
+      }
+
+      .view-location-btn {
+        background: #17a2b8;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+
+      .view-location-btn:hover {
+        background: #138496;
+      }
+
+      /* Map Modal */
+      .map-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+
+      .map-content {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        width: 90%;
+        max-width: 800px;
+        height: 80%;
+        position: relative;
+      }
+
+      .map-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #dee2e6;
+      }
+
+      .close-map {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .map-container {
+        width: 100%;
+        height: calc(100% - 80px);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>MP Welfare Risk Assessment System</h1>
+      <p>Explainable AI for Beneficiary Verification Priority</p>
+    </div>
+
+    <div class="container">
+      <div class="controls">
+        <button id="analyzeBtn" class="analyze-btn">🔍 Detect Risk</button>
+      </div>
+
+      <div id="stats" class="stats hidden">
+        <div class="stat-card">
+          <div id="totalCount" class="stat-number">0</div>
+          <div class="stat-label">Total Beneficiaries</div>
+        </div>
+        <div class="stat-card">
+          <div id="highRiskCount" class="stat-number high-risk">0</div>
+          <div class="stat-label">High Risk</div>
+        </div>
+        <div class="stat-card">
+          <div id="mediumRiskCount" class="stat-number medium-risk">0</div>
+          <div class="stat-label">Medium Risk</div>
+        </div>
+        <div class="stat-card">
+          <div id="lowRiskCount" class="stat-number low-risk">0</div>
+          <div class="stat-label">Low Risk</div>
+        </div>
+        <div class="stat-card">
+          <div id="potentialSavings" class="stat-number savings">₹0</div>
+          <div class="stat-label">Potential Annual Savings</div>
+        </div>
+      </div>
+
+      <div id="loading" class="loading hidden">
+        <p>🔄 Analyzing beneficiaries...</p>
+      </div>
+
+      <div id="error" class="error hidden"></div>
+
+      <div id="results" class="results hidden">
+        <div class="results-header">
+          <h2>Risk Assessment Results</h2>
+          <p>Beneficiaries sorted by risk score (highest first)</p>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Beneficiary ID</th>
+                <th>District</th>
+                <th>Scheme</th>
+                <th>Age</th>
+                <th>Risk Score</th>
+                <th>Risk Level</th>
+                <th>Monthly Amount</th>
+                <th>Reasons</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:8000";
+
+      document
+        .getElementById("analyzeBtn")
+        .addEventListener("click", analyzeBeneficiaries);
+
+      async function analyzeBeneficiaries() {
+        const btn = document.getElementById("analyzeBtn");
+        const loading = document.getElementById("loading");
+        const error = document.getElementById("error");
+        const results = document.getElementById("results");
+        const stats = document.getElementById("stats");
+
+        // Reset UI
+        btn.disabled = true;
+        loading.classList.remove("hidden");
+        error.classList.add("hidden");
+        results.classList.add("hidden");
+        stats.classList.add("hidden");
+
+        try {
+          const response = await fetch(`${API_BASE}/analyze`);
+          const data = await response.json();
+
+          if (data.status === "success") {
+            displayResults(data);
+            displayStats(data);
+          } else {
+            throw new Error(data.message || "Analysis failed");
+          }
+        } catch (err) {
+          console.error("Error:", err);
+          error.textContent = `Error: ${err.message}. Make sure the backend server is running on port 8000.`;
+          error.classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          loading.classList.add("hidden");
+        }
+      }
+
+      function displayStats(data) {
+        document.getElementById("totalCount").textContent =
+          data.total_beneficiaries;
+        document.getElementById("highRiskCount").textContent =
+          data.high_risk_count;
+        document.getElementById("mediumRiskCount").textContent =
+          data.medium_risk_count;
+        document.getElementById("lowRiskCount").textContent =
+          data.low_risk_count;
+        document.getElementById(
+          "potentialSavings"
+        ).textContent = `₹${data.potential_annual_savings.toLocaleString()}`;
+        document.getElementById("stats").classList.remove("hidden");
+      }
+
+      function displayResults(data) {
+        const tbody = document.getElementById("resultsTable");
+        tbody.innerHTML = "";
+
+        // Sort by risk score (highest first)
+        const sortedBeneficiaries = data.beneficiaries.sort(
+          (a, b) => b.risk_score - a.risk_score
+        );
+
+        sortedBeneficiaries.forEach((beneficiary) => {
+          const row = document.createElement("tr");
+
+          const riskClass = beneficiary.risk_level.toLowerCase();
+          const reasonsText =
+            beneficiary.reasons.length > 0
+              ? beneficiary.reasons.join("; ")
+              : "No risk factors detected";
+
+          row.innerHTML = `
+                    <td>${beneficiary.beneficiary_id}</td>
+                    <td>${beneficiary.district}</td>
+                    <td>${beneficiary.scheme}</td>
+                    <td>${beneficiary.age}</td>
+                    <td><span class="risk-score risk-${riskClass}">${
+            beneficiary.risk_score
+          }</span></td>
+                    <td><span class="risk-${riskClass}">${
+            beneficiary.risk_level
+          }</span></td>
+                    <td>₹${beneficiary.monthly_amount.toLocaleString()}</td>
+                    <td class="reasons">${reasonsText}</td>
+                `;
+
+          tbody.appendChild(row);
+        });
+
+        document.getElementById("results").classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>
